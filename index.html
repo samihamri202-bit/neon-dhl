@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نور الصوت | منصة الأناشيد الإسلامية</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #090d16;
+      --bg-card: #131b2e;
+      --bg-hover: #1c2742;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background-color: var(--bg-main); color: var(--text-main); padding-bottom: 110px; }
+    header {
+      background: linear-gradient(135deg, #064e3b 0%, #090d16 100%);
+      padding: 28px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    .logo h1 { font-size: 1.8rem; font-weight: 800; color: #fff; }
+    .logo span { color: var(--accent); }
+    .logo p { color: var(--text-muted); font-size: 0.9rem; }
+    .btn-add {
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: 0.2s;
+    }
+    .btn-add:hover { background: #34d399; transform: scale(1.03); }
+    .container { max-width: 1000px; margin: 25px auto; padding: 0 20px; }
+    .search-box {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: var(--bg-card);
+      color: #fff;
+      font-size: 1rem;
+      margin-bottom: 25px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 18px;
+      transition: 0.25s;
+      border: 1px solid rgba(255,255,255,0.05);
+      cursor: pointer;
+      position: relative;
+    }
+    .card:hover { background: var(--bg-hover); transform: translateY(-4px); }
+    .card.active { border-color: var(--accent); background: #142b29; }
+    .card-icon {
+      width: 52px; height: 52px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 14px;
+    }
+    .card h3 { font-size: 1.1rem; margin-bottom: 5px; }
+    .card p { color: var(--text-muted); font-size: 0.88rem; }
+    .badge {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.07);
+      color: var(--accent);
+    }
+    /* شريط التشغيل السفلي */
+    .player-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #0f172a;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 20px; flex-wrap: wrap;
+      z-index: 100;
+    }
+    .now-playing { min-width: 200px; }
+    .now-playing h4 { font-size: 1rem; color: var(--accent); }
+    .now-playing span { font-size: 0.85rem; color: var(--text-muted); }
+    audio { flex: 1; min-width: 250px; height: 40px; outline: none; }
+    /* نافذة الإضافة */
+    .modal {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      align-items: center; justify-content: center;
+      padding: 20px; z-index: 200;
+    }
+    .modal-content {
+      background: var(--bg-card);
+      padding: 25px; border-radius: 18px;
+      width: 100%; max-width: 440px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .modal-content h2 { margin-bottom: 15px; font-size: 1.3rem; }
+    .modal-content input {
+      width: 100%; padding: 12px; margin-bottom: 12px;
+      border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);
+      background: var(--bg-main); color: #fff;
+    }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px; }
+    .btn-cancel { background: #334155; color: #fff; border: none; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <h1>نور <span>الصوت</span></h1>
+    <p>منصتك الخاصة للأناشيد الإسلامية والقصائد الروحانية</p>
+  </div>
+  <button class="btn-add" onclick="openModal()">+ إضافة أنشودة برابط مباشر</button>
+</header>
+
+<div class="container">
+  <input type="text" class="search-box" id="searchInput" placeholder="ابحث باسم الأنشودة أو المنشد..." onkeyup="renderList()">
+  <div class="grid" id="nasheedGrid"></div>
+</div>
+
+<div class="player-bar">
+  <div class="now-playing">
+    <h4 id="currentTitle">اختر أنشودة للاستماع</h4>
+    <span id="currentArtist">جاهز للتشغيل</span>
+  </div>
+  <audio id="audioPlayer" controls></audio>
+</div>
+
+<!-- نافذة إضافة أنشودة جديدة -->
+<div class="modal" id="addModal">
+  <div class="modal-content">
+    <h2>إضافة أنشودة جديدة</h2>
+    <input type="text" id="newTitle" placeholder="اسم الأنشودة (مثلاً: إلهي لست للفردوس أهلاً)">
+    <input type="text" id="newArtist" placeholder="اسم المنشد">
+    <input type="text" id="newCategory" placeholder="التصنيف (رقائق، تفاؤل، قرآن...)">
+    <input type="url" id="newUrl" placeholder="رابط ملف MP3 المباشر من أي موقع">
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">إلغاء</button>
+      <button class="btn-add" onclick="addNasheed()">حفظ وإضافة</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // قائمة الأناشيد الافتراضية المدمجة (روابط مباشرة تعمل فوراً)
+  const defaultNasheeds = [
+    {
+      title: "إذا ما قال لي ربي أما استحييت تعصيني",
+      artist: "مشاري راشد العفاسي",
+      category: "رقائق وتوبة",
+      url: "https://archive.org"
+    },
+    {
+      title: "أيا عبد كم يراك الله عاصيا",
+      artist: "قصائد مؤثرة",
+      category: "مناجاة",
+      url: "https://archive.org"
+    },
+    {
+      title: "ليس الغريب غريب الشام واليمن",
+      artist: "مشاري راشد العفاسي",
+      category: "زهد وتذكير",
+      url: "https://archive.org"
+    },
+    {
+      title: "فرشي التراب يضمني وهو غطائي",
+      artist: "مشاري العرادة",
+      category: "رقائق",
+      url: "https://archive.org"
+    },
+    {
+      title: "سورة الفاتحة - تلاوة خاشعة",
+      artist: "مشاري راشد العفاسي",
+      category: "القرآن الكريم",
+      url: "https://mp3quran.net"
+    }
+  ];
+
+  let nasheeds = JSON.parse(localStorage.getItem('my_islamic_nasheeds')) || defaultNasheeds;
+  let activeIndex = -1;
+
+  function renderList() {
+    const grid = document.getElementById('nasheedGrid');
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    grid.innerHTML = '';
+
+    nasheeds.forEach((item, index) => {
+      if (item.title.toLowerCase().includes(query) || item.artist.toLowerCase().includes(query)) {
+        const card = document.createElement('div');
+        card.className = 'card' + (index === activeIndex ? ' active' : '');
+        card.onclick = () => playTrack(index);
+        card.innerHTML = `
+          <div class="card-icon">▶</div>
+          <h3>${item.title}</h3>
+          <p>${item.artist}</p>
+          <span class="badge">${item.category || 'أنشودة إسلامية'}</span>
+        `;
+        grid.appendChild(card);
+      }
+    });
+  }
+
+  function playTrack(index) {
+    activeIndex = index;
+    const track = nasheeds[index];
+    const player = document.getElementById('audioPlayer');
+    document.getElementById('currentTitle').innerText = track.title;
+    document.getElementById('currentArtist').innerText = track.artist;
+    player.src = track.url;
+    player.play();
+    renderList();
+  }
+
+  function openModal() { document.getElementById('addModal').style.display = 'flex'; }
+  function closeModal() { document.getElementById('addModal').style.display = 'none'; }
+
+  function addNasheed() {
+    const title = document.getElementById('newTitle').value.trim();
+    const artist = document.getElementById('newArtist').value.trim() || 'منشد غير محدد';
+    const category = document.getElementById('newCategory').value.trim() || 'منوعات';
+    const url = document.getElementById('newUrl').value.trim();
+
+    if (!title || !url) {
+      alert('يرجى كتابة اسم الأنشودة ووضع رابط الصوت المباشر');
+      return;
+    }
+
+    nasheeds.unshift({ title, artist, category, url });
+    localStorage.setItem('my_islamic_nasheeds', JSON.stringify(nasheeds));
+    closeModal();
+    document.getElementById('newTitle').value = '';
+    document.getElementById('newArtist').value = '';
+    document.getElementById('newCategory').value = '';
+    document.getElementById('newUrl').value = '';
+    renderList();
+  }
+
+  renderList();
+</script>
+</body>
+</html>
